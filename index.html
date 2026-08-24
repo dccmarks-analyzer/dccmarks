@@ -101,7 +101,7 @@
         /* --- Search Results Styles (Mobile Responsive) --- */
         .search-result-box { background:#fff; border-radius:8px; padding:15px; margin-top:15px; text-align:left; border: 1px solid #ddd;}
         .table-responsive-search { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border-radius: 6px;}
-        .search-table { width: 100%; width: 100%; border-collapse: collapse;}
+        .search-table { width: 100%; border-collapse: collapse;}
         .search-table th, .search-table td { border: 1px solid #000; padding: 10px; font-size: 13px; text-align: center;}
         
         .hint-text { font-size: 11px; color: #888; margin-top: -4px; margin-bottom: 10px; display: block; text-align: center;}
@@ -170,9 +170,7 @@
         body.pdf-exporting th, body.pdf-mode th, body.print-master-mode th { background-color: #fff !important; color: #000 !important; border: 1px solid #000 !important; font-size: 13px !important;}
         body.pdf-exporting td, body.pdf-mode td, body.print-master-mode td { border: 1px solid #000 !important; color: #000 !important; font-size: 13px !important;}
         body.pdf-exporting .term-badge, body.pdf-mode .term-badge { background: transparent !important; color: #000 !important; padding: 0 !important; font-weight: bold !important; border: none !important;}
-
     </style>
-
 </head>
 <body>
 
@@ -201,7 +199,7 @@
             </button>
             
             <div style="margin-top: 20px; font-size: 12px; color: #888;">
-                Developer - Kelum Konara | Smart Soft
+                &copy; Kelum Koonara | Smart<span style="color: #28a745;">Soft</span>
             </div>
         </div>
     </div>
@@ -510,7 +508,7 @@
         </div>
 
         <div class="dev-footer no-print">
-            Developer - <span>Kelum Konara</span> | Smart Soft
+            &copy; <span>Kelum Koonara</span> | Smart<span style="color: #28a745;">Soft</span>
         </div>
     </div>
 
@@ -525,7 +523,7 @@
         let selectedTeacherClassesList = []; 
 
         function getGradeLetter(mark, grade) {
-            if (mark === "AB" || mark === "ab") return "AB"; // AB සඳහා
+            if (mark === "AB" || mark === "ab") return "AB";
             if (mark === undefined || mark === null || mark === '' || mark === '-') return '-';
             
             let numMark = parseFloat(mark);
@@ -550,7 +548,6 @@
         
         const chartColors = ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0', '#9966ff', '#ff9f40', '#ea4335', '#34a853', '#009688', '#607d8b'];
 
-        // ස්වයංක්‍රීය Data Migration - පැරණි "තොරතුරු හා සන්නිවේදන තාක්ෂණය" නම "ICT" බවට පත් කිරීම
         function migrateOldICTNames(dataArray) {
             let isModified = false;
             const oldNames = ["තොරතුරු හා සන්නිවේදන තාක්ෂණය", "තොරතුරු හා සන්නිවේදන තාක්ෂණය (ICT)", "තොරතුරු තාක්ෂණය (ICT)"];
@@ -575,7 +572,6 @@
                     if(dataMarks) {
                         studentsData = Array.isArray(dataMarks) ? dataMarks : Object.values(dataMarks);
                         
-                        // Migrate Database to new ICT Name automatically
                         if(migrateOldICTNames(studentsData)) {
                             localStorage.setItem("dccMarksData", JSON.stringify(studentsData));
                             await fetch(FIREBASE_MARKS_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(studentsData) });
@@ -830,7 +826,7 @@
         function loadFromLocalStorage() {
             let savedMarks = localStorage.getItem("dccMarksData"); if (savedMarks) {
                 studentsData = JSON.parse(savedMarks);
-                migrateOldICTNames(studentsData); // Migration for local data
+                migrateOldICTNames(studentsData);
             }
             let savedStudents = localStorage.getItem("dccRegStudents"); if (savedStudents) registeredStudents = JSON.parse(savedStudents);
             let savedTeachers = localStorage.getItem("dccRegTeachers"); if (savedTeachers) registeredTeachers = JSON.parse(savedTeachers);
@@ -972,7 +968,6 @@
                 }
             }
             
-            // Average එක සැමවිටම අනිවාර්ය විෂයයන් ගණනින් බෙදීම 
             let reqCount = getReqSubCount(grade);
             let average = parseFloat((total / reqCount).toFixed(2));
             
@@ -1166,7 +1161,7 @@
                     <div style="margin-bottom: 12px; font-size: 13px; font-weight: bold; color: #333;"> ${record.term}</div>
                     
                     <div class="table-responsive-search">
-                        <table class="search-table" style="width: 100%; width: 100%; border-collapse: collapse;">
+                        <table class="search-table" style="width: 100%; border-collapse: collapse;">
                             <tr><th style="background:#fff; color:#000; padding:5px; border: 1px solid #000; width: 50%;">විෂය (Subject)</th><th style="background:#fff; color:#000; padding:5px; border: 1px solid #000; width: 25%;">ලකුණු (Marks)</th><th style="background:#fff; color:#000; padding:5px; border: 1px solid #000; width: 25%;">සාමාර්ථය (Grade)</th></tr>`;
                 
                 for (let [sub, mark] of Object.entries(record.marks)) { 
