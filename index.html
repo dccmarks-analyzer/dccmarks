@@ -233,7 +233,7 @@
                         <div class="flex-row">
                             <div style="width: 100%;">
                                 <label style="font-size: 14px; font-weight: bold; color: #555; display: block; margin-top: 5px; text-align: center;">ශ්‍රේණිය (Grade):</label>
-                                <select id="gradeSelect" onchange="loadStudentsForMarks(); loadSubjects();" required>
+                                <select id="gradeSelect" onchange="loadSingleSubjectDropdown();" required>
                                     <option value="" disabled selected>තෝරන්න</option>
                                     <option value="6">6</option><option value="7">7</option><option value="8">8</option>
                                     <option value="9">9</option><option value="10">10</option><option value="11">11</option>
@@ -242,7 +242,7 @@
                             </div>
                             <div style="width: 100%;">
                                 <label style="font-size: 14px; font-weight: bold; color: #555; display: block; margin-top: 5px; text-align: center;">පන්තිය (Class):</label>
-                                <select id="classSelect" onchange="loadStudentsForMarks(); loadSubjects();" required>
+                                <select id="classSelect" onchange="loadSingleSubjectDropdown();" required>
                                     <option value="" disabled selected>තෝරන්න</option>
                                     <option disabled>── උසස් පෙළ පන්ති ──</option>
                                     <option value="A1">A1</option><option value="A2">A2</option>
@@ -256,18 +256,20 @@
                                 </select>
                             </div>
                         </div>
+                        
                         <div style="margin-top: 5px; padding: 10px; background: #e8eaf6; border-radius: 8px; border: 1px solid #c5cae9;">
-                            <label style="font-size: 14px; font-weight: bold; color: #1a237e; display: block; margin-bottom: 5px; text-align: center;">ශිෂ්‍යයා තෝරන්න (Select Student):</label>
-                            <select id="selectedStudentDrop" required onchange="populateStudentHiddenFields()">
+                            <label style="font-size: 14px; font-weight: bold; color: #1a237e; display: block; margin-bottom: 5px; text-align: center;">ලකුණු ඇතුළත් කරන විෂය තෝරන්න (Select Subject):</label>
+                            <select id="singleSubjectSelect" required onchange="loadStudentsListForSubject()">
                                 <option value="" disabled selected>පළමුව ශ්‍රේණිය හා පන්තිය තෝරන්න</option>
                             </select>
-                            <span class="hint-text">ළමුන් නොපෙන්වයි නම් පළමුව "ශිෂ්‍ය ලියාපදිංචිය" මගින් ළමුන් ඇතුළත් කරන්න.</span>
-                            <input type="hidden" id="studentId" required>
-                            <input type="hidden" id="studentName" required>
                         </div>
-                        <h4 style="margin-bottom: 5px; margin-top: 5px; color: #6a1b9a; text-align: center;">විෂයයන් සඳහා ලකුණු:</h4>
-                        <div id="subjectsContainer"></div>
-                        <div style="display: flex; gap: 10px; margin-top: 5px;">
+
+                        <h4 style="margin-bottom: 5px; margin-top: 15px; color: #6a1b9a; text-align: center;">ශිෂ්‍ය ලැයිස්තුව (Students List):</h4>
+                        <div id="studentsListContainer" style="max-height: 400px; overflow-y: auto; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                            <p style="text-align: center; color: #888; font-size: 13px;">විෂය තෝරාගත් පසු ළමුන්ගේ නාමලේඛනය මෙහි දිස්වනු ඇත.</p>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
                             <button type="submit" class="btn-submit" style="flex: 2; margin-top: 0;">ලකුණු පද්ධතියට එක් කරන්න</button>
                             <button type="button" class="btn-clear" style="flex: 1; margin-top: 0; padding: 14px; border-radius: 6px; cursor: pointer; font-weight: bold;" onclick="clearMarksInputs()">Clear</button>
                         </div>
@@ -587,10 +589,9 @@
                 document.getElementById("loadingOverlay").style.display = "none";
             } else { loadFromLocalStorage(); }
 
-            document.getElementById("gradeSelect").value = "12"; loadSubjects();
-            document.getElementById("gradeSelect").value = ""; document.getElementById("subjectsContainer").innerHTML = ""; 
-            updateTable(); renderStudentsTable(); renderTeachersTable();
-            
+            updateTable(); 
+            renderStudentsTable(); 
+            renderTeachersTable();
             populateSubjectDropdown();
             populateClassDropdown();
         };
@@ -819,7 +820,7 @@
             
             document.getElementById("studentRegForm").reset(); 
             renderStudentsTable(); 
-            loadStudentsForMarks(); 
+            loadStudentsListForSubject(); // Refresh list if they are in the active entry view
             alert("ශිෂ්‍ය තොරතුරු සාර්ථකව ලියාපදිංචි කරන ලදී!");
         });
 
@@ -833,10 +834,7 @@
         }
         
         function clearMarksInputs() {
-            document.querySelectorAll(".mark-input, input[id^='m_']").forEach(inp => inp.value = "");
-            document.getElementById("selectedStudentDrop").value = "";
-            document.getElementById("studentId").value = "";
-            document.getElementById("studentName").value = "";
+            document.querySelectorAll(".subject-mark-input").forEach(inp => inp.value = "");
         }
 
         function clearTableFilters() {
@@ -881,120 +879,142 @@
             filtered.forEach(s => { tbody.innerHTML += `<tr><td style="font-weight:bold; color:#6a1b9a;">${s.admissionNo}</td><td style="text-align:left;">${s.nameInitials}</td><td>${s.grade}-${s.classLetter}</td><td>${s.phone || "-"}</td><td><button class="btn-edit" onclick="editStudent('${s.admissionNo}')">Edit</button></td></tr>`; });
         }
 
-        function loadStudentsForMarks() { 
-            let grade = document.getElementById("gradeSelect").value; let classLetter = document.getElementById("classSelect").value;
-            let drop = document.getElementById("selectedStudentDrop");
-            drop.innerHTML = '<option value="" disabled selected>පළමුව ශ්‍රේණිය හා පන්තිය තෝරන්න</option>'; document.getElementById("studentId").value = ""; document.getElementById("studentName").value = "";
-            if(grade && classLetter) {
-                let studentsInClass = registeredStudents.filter(s => s.grade === grade && s.classLetter === classLetter);
-                if(studentsInClass.length > 0) {
-                    drop.innerHTML = '<option value="" disabled selected>ශිෂ්‍යයා තෝරන්න (Select Student)</option>';
-                    studentsInClass.forEach(s => { drop.innerHTML += `<option value="${s.admissionNo}">${s.admissionNo} - ${s.nameInitials}</option>`; });
-                } else { drop.innerHTML = '<option value="" disabled selected>මෙම පන්තිය සඳහා ළමුන් ලියාපදිංචි කර නොමැත</option>'; }
-            }
-        }
-
-        function populateStudentHiddenFields() { 
-            let selectedAdmNo = document.getElementById("selectedStudentDrop").value; let student = registeredStudents.find(s => s.admissionNo === selectedAdmNo);
-            if(student) { document.getElementById("studentId").value = student.admissionNo; document.getElementById("studentName").value = student.nameInitials; }
-        }
-
-        function loadSubjects() { 
-            let grade = parseInt(document.getElementById("gradeSelect").value); let container = document.getElementById("subjectsContainer"); container.innerHTML = "";
+        // --- New Subject-wise Entry Logic ---
+        function loadSingleSubjectDropdown() {
+            let grade = parseInt(document.getElementById("gradeSelect").value);
+            let subjectSelect = document.getElementById("singleSubjectSelect");
+            subjectSelect.innerHTML = '<option value="" disabled selected>විෂය තෝරන්න</option>';
+            
             if (isNaN(grade)) return;
+            
+            let subjectsToAdd = [];
             if (grade <= 9) {
-                juniorSubjects.forEach(subject => { container.innerHTML += `<div class="subject-row"><label>${subject}</label><input type="text" class="mark-input" data-subject="${subject}" placeholder="0-100 හෝ AB"></div>`; });
-                let aesSelect = `<select id="aesSubject"><option value="" disabled selected>සෞන්දර්ය විෂය</option>`; aestheticSubjects.forEach(opt => aesSelect += `<option value="${opt}">${opt}</option>`); aesSelect += `</select>`; container.innerHTML += `<div class="subject-row">${aesSelect}<input type="text" id="m_aes" placeholder="ලකුණු හෝ AB"></div>`;
+                subjectsToAdd = [...juniorSubjects, ...aestheticSubjects];
             } else if (grade === 10 || grade === 11) {
-                seniorCore.forEach(subject => { container.innerHTML += `<div class="subject-row"><label>${subject}</label><input type="text" class="mark-input" data-subject="${subject}" placeholder="0-100 හෝ AB"></div>`; });
-                const createBucket = (bucketName, options, bucketId) => { let selectHtml = `<select id="${bucketId}"><option value="" disabled selected>${bucketName}</option>`; options.forEach(opt => selectHtml += `<option value="${opt}">${opt}</option>`); selectHtml += `</select>`; return selectHtml; };
-                container.innerHTML += `<div class="subject-row">${createBucket("කාණ්ඩය I", bucket1, "b1")}<input type="text" id="m_b1" placeholder="ලකුණු හෝ AB"></div>`;
-                container.innerHTML += `<div class="subject-row">${createBucket("කාණ්ඩය II", bucket2, "b2")}<input type="text" id="m_b2" placeholder="ලකුණු හෝ AB"></div>`;
-                container.innerHTML += `<div class="subject-row">${createBucket("කාණ්ඩය III", bucket3, "b3")}<input type="text" id="m_b3" placeholder="ලකුණු හෝ AB"></div>`;
+                subjectsToAdd = [...seniorCore, ...bucket1, ...bucket2, ...bucket3];
             } else if (grade === 12 || grade === 13) {
-                container.innerHTML = `<div style="margin-bottom: 15px;"><select id="streamSelect" onchange="loadALSubjects()" style="border-color: #ff9800; border-width: 2px;"><option value="" disabled selected>විෂය ධාරාව තෝරන්න (Select Stream)</option><option value="maths">ගණිත අංශය (Maths)</option><option value="science">විද්‍යා අංශය (Science)</option><option value="commerce">වාණිජ අංශය (Commerce)</option><option value="tech">තාක්ෂණ අංශය (Technology)</option><option value="arts">කලා අංශය (Arts)</option></select></div><div id="alSubjectsContainer"></div>`;
+                // A/L සඳහා සියලුම විෂයයන්
+                subjectsToAdd = [...new Set([...alSubjectsList.maths, ...alSubjectsList.science, ...alSubjectsList.commerce, ...alSubjectsList.tech, ...alSubjectsList.arts, "සාමාන්‍ය ඉංග්‍රීසි", "GIT"])];
             }
-        }
-
-        function loadALSubjects() { 
-            let stream = document.getElementById("streamSelect").value; let alContainer = document.getElementById("alSubjectsContainer"); alContainer.innerHTML = "";
-            let options = alSubjectsList[stream] || [];
-            for(let i=1; i<=3; i++) {
-                let selectHtml = `<select id="al_sub${i}"><option value="" disabled selected>ප්‍රධාන විෂය ${i}</option>`; options.forEach(opt => selectHtml += `<option value="${opt}">${opt}</option>`); selectHtml += `</select>`;
-                alContainer.innerHTML += `<div class="subject-row">${selectHtml}<input type="text" id="m_al${i}" placeholder="ලකුණු හෝ AB"></div>`;
-            }
-            alContainer.innerHTML += `<div class="subject-row"><label>සාමාන්‍ය ඉංග්‍රීසි (Gen. English)</label><input type="text" class="mark-input" data-subject="සාමාන්‍ය ඉංග්‍රීසි" placeholder="ලකුණු හෝ AB"></div>`;
-            alContainer.innerHTML += `<div class="subject-row"><label>GIT</label><input type="text" class="mark-input" data-subject="GIT" placeholder="ලකුණු හෝ AB"></div>`;
-        }
-
-        document.getElementById("marksForm").addEventListener("submit", async function(event) { 
-            event.preventDefault();
-            let id = document.getElementById("studentId").value; let name = document.getElementById("studentName").value; let dropValue = document.getElementById("selectedStudentDrop").value;
-            if(!id || !name || dropValue === "") { alert("කරුණාකර පළමුව ලැයිස්තුවෙන් ශිෂ්‍යයාව තෝරන්න!"); return; }
-            let term = document.getElementById("termSelect").value; let grade = parseInt(document.getElementById("gradeSelect").value); let classLetter = document.getElementById("classSelect").value;
-            let total = 0; let studentMarks = {}; let streamName = "";
-
-            const processInput = (subject, val) => {
-                val = val.trim().toUpperCase();
-                if (subject && val !== "") {
-                    let mark = (val === "AB") ? "AB" : parseFloat(val);
-                    if (val === "AB" || !isNaN(mark)) {
-                        studentMarks[subject] = mark;
-                        if (mark !== "AB") total += mark;
-                    }
-                }
-            };
-
-            document.querySelectorAll(".mark-input").forEach(input => {
-                processInput(input.getAttribute("data-subject"), input.value);
+            
+            subjectsToAdd.sort().forEach(sub => {
+                subjectSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
             });
             
-            if (grade <= 9) {
-                let aesSub = document.getElementById('aesSubject') ? document.getElementById('aesSubject').value : ""; 
-                let aesVal = document.getElementById('m_aes') ? document.getElementById('m_aes').value : "";
-                processInput(aesSub, aesVal);
-            } else if (grade === 10 || grade === 11) {
-                for (let i = 1; i <= 3; i++) {
-                    let bucketSubject = document.getElementById(`b${i}`) ? document.getElementById(`b${i}`).value : ""; 
-                    let bVal = document.getElementById(`m_b${i}`) ? document.getElementById(`m_b${i}`).value : "";
-                    processInput(bucketSubject, bVal);
-                }
-            } else if (grade === 12 || grade === 13) {
-                if(document.getElementById("streamSelect") && document.getElementById("streamSelect").selectedIndex > 0) { streamName = document.getElementById("streamSelect").options[document.getElementById("streamSelect").selectedIndex].text; }
-                for (let i = 1; i <= 3; i++) {
-                    let alSubject = document.getElementById(`al_sub${i}`) ? document.getElementById(`al_sub${i}`).value : ""; 
-                    let alVal = document.getElementById(`m_al${i}`) ? document.getElementById(`m_al${i}`).value : "";
-                    processInput(alSubject, alVal);
+            document.getElementById("studentsListContainer").innerHTML = '<p style="text-align: center; color: #888; font-size: 13px;">විෂය තෝරාගත් පසු ළමුන්ගේ නාමලේඛනය මෙහි දිස්වනු ඇත.</p>';
+        }
+
+        function loadStudentsListForSubject() {
+            let grade = document.getElementById("gradeSelect").value;
+            let classLetter = document.getElementById("classSelect").value;
+            let container = document.getElementById("studentsListContainer");
+            
+            if (grade && classLetter) {
+                let studentsInClass = registeredStudents.filter(s => s.grade === grade && s.classLetter === classLetter);
+                
+                if (studentsInClass.length > 0) {
+                    let html = '<table style="width: 100%; border-collapse: collapse; font-size: 14px;">';
+                    html += '<tr><th style="background:#6a1b9a; color:white; padding:8px; border:1px solid #ddd;">Adm No</th><th style="background:#6a1b9a; color:white; padding:8px; border:1px solid #ddd; text-align:left;">නම</th><th style="background:#6a1b9a; color:white; padding:8px; border:1px solid #ddd; width:100px;">ලකුණු</th></tr>';
+                    
+                    studentsInClass.forEach(s => {
+                        html += `<tr>
+                            <td style="padding:5px; border:1px solid #ddd; text-align:center;">${s.admissionNo}</td>
+                            <td style="padding:5px; border:1px solid #ddd; text-align:left;">${s.nameInitials}</td>
+                            <td style="padding:5px; border:1px solid #ddd; text-align:center;">
+                                <input type="text" class="subject-mark-input" data-studentid="${s.admissionNo}" data-studentname="${s.nameInitials}" placeholder="0-100/AB" style="width: 100%; padding: 5px; text-align: center; border: 1px solid #ccc; border-radius: 4px;">
+                            </td>
+                        </tr>`;
+                    });
+                    html += '</table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: red;">මෙම පන්තිය සඳහා ළමුන් ලියාපදිංචි කර නොමැත.</p>';
                 }
             }
+        }
+
+        document.getElementById("marksForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
             
-            let reqCount = getReqSubCount(grade);
-            let average = parseFloat((total / reqCount).toFixed(2));
+            let subject = document.getElementById("singleSubjectSelect").value;
+            if(!subject) { alert("කරුණාකර ලකුණු ඇතුළත් කරන විෂය තෝරන්න!"); return; }
+
+            let term = document.getElementById("termSelect").value;
+            let grade = document.getElementById("gradeSelect").value;
+            let classLetter = document.getElementById("classSelect").value;
+            let reqCount = getReqSubCount(parseInt(grade));
+            let inputs = document.querySelectorAll(".subject-mark-input");
             
-            let studentRecord = { id: id, name: name, term: term, grade: grade.toString(), classLetter: classLetter, fullClassName: grade + "-" + classLetter, marks: studentMarks, total: total, average: average, stream: streamName };
-            let existingIndex = studentsData.findIndex(s => s.id === id && s.term === term);
-            
-            if (existingIndex !== -1) {
-                let existingStudent = studentsData[existingIndex]; let mergedMarks = { ...existingStudent.marks, ...studentMarks };
-                let newTotal = 0;
-                for (let sub in mergedMarks) { if (mergedMarks[sub] !== "AB") newTotal += mergedMarks[sub]; }
-                let newAverage = parseFloat((newTotal / reqCount).toFixed(2));
-                studentRecord.marks = mergedMarks; studentRecord.total = newTotal; studentRecord.average = newAverage; studentRecord.serialNo = existingStudent.serialNo;
-                studentsData[existingIndex] = studentRecord;
-            } else { studentRecord.serialNo = studentsData.length + 1; studentsData.push(studentRecord); }
-            
+            let dataUpdated = false;
+
+            // සෑම ළමයෙකුගේම input එක පරීක්ෂා කර ලකුණු save කිරීම
+            inputs.forEach(input => {
+                let studentId = input.getAttribute("data-studentid");
+                let studentName = input.getAttribute("data-studentname");
+                let val = input.value.trim().toUpperCase();
+                let mark = (val === "AB") ? "AB" : parseFloat(val);
+
+                if (val !== "" && (val === "AB" || (!isNaN(mark) && mark >= 0 && mark <= 100))) {
+                    dataUpdated = true;
+                    let existingIndex = studentsData.findIndex(s => s.id === studentId && s.term === term);
+                    let studentRecord;
+
+                    if (existingIndex !== -1) {
+                        studentRecord = studentsData[existingIndex];
+                    } else {
+                        studentRecord = { 
+                            id: studentId, name: studentName, term: term, grade: grade.toString(), 
+                            classLetter: classLetter, fullClassName: grade + "-" + classLetter, 
+                            marks: {}, total: 0, average: 0, stream: "", serialNo: studentsData.length + 1 
+                        };
+                        studentsData.push(studentRecord);
+                        existingIndex = studentsData.length - 1;
+                    }
+
+                    // අදාළ විෂයට ලකුණු ඇතුළත් කිරීම
+                    studentRecord.marks[subject] = mark;
+
+                    // Total සහ Average නැවත ගණනය කිරීම
+                    let newTotal = 0;
+                    for (let sub in studentRecord.marks) { 
+                        if (studentRecord.marks[sub] !== "AB") newTotal += studentRecord.marks[sub]; 
+                    }
+                    studentRecord.total = newTotal;
+                    studentRecord.average = parseFloat((newTotal / reqCount).toFixed(2));
+                    
+                    studentsData[existingIndex] = studentRecord;
+                }
+            });
+
+            if (!dataUpdated) {
+                alert("කරුණාකර අවම වශයෙන් එක් ශිෂ්‍යයෙකුගේ හෝ ලකුණු ඇතුළත් කරන්න.");
+                return;
+            }
+
+            // Local Storage සහ Firebase වලට Data යැවීම
             localStorage.setItem("dccMarksData", JSON.stringify(studentsData));
 
             if (isOnline) {
                 document.getElementById("loadingOverlay").style.display = "flex";
                 try {
                     await fetch(FIREBASE_MARKS_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(studentsData) });
-                    alert("නියමයි! ලකුණු සාර්ථකව සේව් වුණා.");
-                } catch (e) { alert("Network Error: කරුණාකර Internet Connection එක පරීක්ෂා කරන්න"); }
+                    alert("නියමයි! ලකුණු සාර්ථකව පද්ධතියට එකතු වුණා.");
+                } catch (e) { 
+                    alert("Network Error: කරුණාකර Internet Connection එක පරීක්ෂා කරන්න"); 
+                }
                 document.getElementById("loadingOverlay").style.display = "none";
+            } else {
+                alert("ලකුණු Offline සේව් වුණා.");
             }
-            document.getElementById("tableTermSelect").value = term; document.getElementById("tableGradeSelect").value = grade.toString();
-            clearMarksInputs(); updateTable(); updateChart(); 
+            
+            document.getElementById("tableTermSelect").value = term; 
+            document.getElementById("tableGradeSelect").value = grade.toString();
+            document.getElementById("tableClassSelect").value = classLetter;
+            
+            // Inputs හිස් කිරීම
+            inputs.forEach(input => input.value = "");
+            updateTable(); 
+            updateChart(); 
         });
 
         function clearAllData() { 
